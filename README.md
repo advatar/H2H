@@ -51,3 +51,26 @@ The demo uses fictional data and never posts to Slack. For the real Socket Mode 
 The shared artifact is about **what was said and why it might matter**. The receiving human's agent decides what it means **to that human**, without revealing their memory to the sender.
 
 Contributions: experimental project; versioned schemas and compatibility tests are required before changes to the wire format.
+
+## Local social reply review
+
+Run `node scripts/demo-social-review.js` for a synthetic review and `npm test`
+for the evidence. The reference [reviewSocialReply](src/social-review.js)
+pairs an H2H brief with the reviewing human's direct, private
+`reply_proposal`. Display `preview.text` verbatim as untrusted plain text,
+the entire destination (platform, account, target, audience), source coverage
+and limitations. No links are fetched. Only the proposal summary is draft text.
+The host must inspect that text for unwanted disclosure before confirming.
+
+The host supplies the authenticated principal, a live revocation set and
+independent callbacks for grants, audience, source access, destination and the
+reviewer's explicit confirmation. Bind the latter to the challenge ID, principal,
+revision and deadline. The synthetic callbacks in the demo are fixtures only.
+Call `confirm(current, actor, proof)` with the latest input, or `cancel()`.
+A review is single use and expires after five minutes or either policy's
+earlier expiry. Access is checked at preview and again at confirmation.
+
+The sole success result is `reviewed_locally` with `sent: false`. It carries no
+posting authority. This code has no network, account connection, UI or delivery
+handler and does not change Slack or H2H 0.1. A deployed sender would require
+a separately authorized operation with fresh approval and delivery evidence.
