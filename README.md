@@ -51,3 +51,47 @@ The demo uses fictional data and never posts to Slack. For the real Socket Mode 
 The shared artifact is about **what was said and why it might matter**. The receiving human's agent decides what it means **to that human**, without revealing their memory to the sender.
 
 Contributions: experimental project; versioned schemas and compatibility tests are required before changes to the wire format.
+
+## Local social reply review
+
+Run `node scripts/demo-social-review.js` for a synthetic review and `npm test`
+for the evidence. The reference [reviewSocialReply](src/social-review.js)
+pairs an H2H brief with the reviewing human's direct, private
+`reply_proposal`. Display `preview.text` verbatim as untrusted plain text,
+the entire destination (platform, account, target, audience), source coverage
+and limitations. No links are fetched. Only the proposal summary is draft text.
+The host must inspect that text for unwanted disclosure before confirming.
+
+The host supplies the authenticated principal, a live revocation set and
+independent callbacks for grants, audience, source access, destination and the
+reviewer's explicit confirmation. Bind the latter to the challenge ID, principal,
+revision and deadline. The synthetic callbacks in the demo are fixtures only.
+Call `confirm(current, actor, proof)` with the latest input, or `cancel()`.
+A review is single use and expires after five minutes or either policy's
+earlier expiry. Access is checked at preview and again at confirmation.
+
+The sole success result is `reviewed_locally` with `sent: false`. It carries no
+posting authority. This code has no network, account connection, UI or delivery
+handler and does not change Slack or H2H 0.1. A deployed sender would require
+a separately authorized operation with fresh approval and delivery evidence.
+
+### Optional TipTap smoke test
+
+The [cross-repository walkthrough](scripts/smoke-tiptap-review.js) uses a
+trusted sibling checkout of [TipTap PR #195](https://github.com/advatar/TipTap/pull/195)
+at [5aabd4e2](https://github.com/advatar/TipTap/commit/5aabd4e2e9c05f31376ac0bc7fe3af2082ba963c).
+With Node 24 and npm 11, start in this H2H checkout.
+
+```sh
+(cd ../TipTap && npm ci --workspace @meetnow/api && npm run build -w @meetnow/api)
+node scripts/smoke-tiptap-review.js
+```
+
+The test creates two fictional members in memory. A single opt-in cannot
+produce a brief. After both opt in, the recipient sees only the selected
+display name and the other member sees only the selected title. A separate
+synthetic reply stays private. Changing a single space or substituting a target
+invalidates review. Withdrawing the card blocks both an outstanding
+confirmation and a fresh review because the host re-reads the projection.
+This demonstrates a local composition with fixture authority checks. It
+does not install an adapter, connect an account or deliver a reply.
