@@ -74,3 +74,24 @@ The sole success result is `reviewed_locally` with `sent: false`. It carries no
 posting authority. This code has no network, account connection, UI or delivery
 handler and does not change Slack or H2H 0.1. A deployed sender would require
 a separately authorized operation with fresh approval and delivery evidence.
+
+### Optional TipTap smoke test
+
+The [cross-repository walkthrough](scripts/smoke-tiptap-review.js) uses a
+trusted sibling checkout of [TipTap PR #195](https://github.com/advatar/TipTap/pull/195)
+at [5aabd4e2](https://github.com/advatar/TipTap/commit/5aabd4e2e9c05f31376ac0bc7fe3af2082ba963c).
+With Node 24 and npm 11, start in this H2H checkout.
+
+```sh
+(cd ../TipTap && npm ci --workspace @meetnow/api && npm run build -w @meetnow/api)
+node scripts/smoke-tiptap-review.js
+```
+
+The test creates two fictional members in memory. A single opt-in cannot
+produce a brief. After both opt in, the recipient sees only the selected
+display name and the other member sees only the selected title. A separate
+synthetic reply stays private. Changing a single space or substituting a target
+invalidates review. Withdrawing the card blocks both an outstanding
+confirmation and a fresh review because the host re-reads the projection.
+This demonstrates a local composition with fixture authority checks. It
+does not install an adapter, connect an account or deliver a reply.
