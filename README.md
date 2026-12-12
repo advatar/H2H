@@ -79,7 +79,7 @@ a separately authorized operation with fresh approval and delivery evidence.
 
 The [cross-repository walkthrough](scripts/smoke-tiptap-review.js) uses a
 trusted sibling checkout of [TipTap PR #195](https://github.com/advatar/TipTap/pull/195)
-at [5aabd4e2](https://github.com/advatar/TipTap/commit/5aabd4e2e9c05f31376ac0bc7fe3af2082ba963c).
+at [e5f81dd3](https://github.com/advatar/TipTap/commit/e5f81dd3ad099e16cc38fb08f8b7b616dc324538).
 With Node 24 and npm 11, start in this H2H checkout.
 
 ```sh
@@ -92,6 +92,9 @@ produce a brief. After both opt in, the recipient sees only the selected
 display name and the other member sees only the selected title. A separate
 synthetic reply stays private. Changing a single space or substituting a target
 invalidates review. Withdrawing the card blocks both an outstanding
-confirmation and a fresh review because the host re-reads the projection.
+confirmation and a fresh review of the old brief. A fresh opt-in by either
+person changes the approval revision, even for identical card values. The host
+binds that revision to its grant and rechecks it on every read. Only a newly
+prepared brief can use the new approvals.
 This demonstrates a local composition with fixture authority checks. It
 does not install an adapter, connect an account or deliver a reply.

@@ -27,8 +27,10 @@ function optIn(actor, receive) {
 // Do not construct even a private brief until this specific recipient can
 // read the allowed projection. No access to the owner's raw profile here.
 function prepare() {
-  const card = exchange.read(reader);
-  if (!card) throw new Error("No shared card");
+  const share = exchange.readForReview(reader);
+  if (!share) throw new Error("No shared card");
+  const { card, approvalRevision } = share;
+  const cardGrant = "fixture:card:" + approvalRevision;
   assert.deepEqual(card, { displayName: "Alice" });
   assert.deepEqual(exchange.read(owner), { title: "Bob role" });
   const digest = artifactSha256(card);
@@ -46,7 +48,7 @@ function prepare() {
   const brief = {
     ...base, kind: "brief", message_id: "synthetic-card",
     sender: { human_id: owner, agent_id: "demo:owner" },
-    policy: { ...policy, permitted_operations: ["draft_reply"], grant_ref: "fixture:card" },
+    policy: { ...policy, permitted_operations: ["draft_reply"], grant_ref: cardGrant },
     artifact: {
       summary: JSON.stringify(card), sources: [source],
       limitations: ["Mutually selected fields only. No permission to redistribute."]
@@ -64,7 +66,7 @@ function prepare() {
   const input = { brief, proposal, destination };
   // The trusted fixture host fixes the input digests before review.
   const grants = new Map([
-    ["fixture:card", ["draft_reply", artifactSha256(brief)]],
+    [cardGrant, ["draft_reply", artifactSha256(brief)]],
     ["fixture:draft", ["read", artifactSha256(proposal)]]
   ]);
   const checks = {
@@ -76,8 +78,9 @@ function prepare() {
     verifyAudience: ({ principalId, audience }) =>
       principalId === reader && audience.ids.length === 1 && audience.ids[0] === reader,
     verifySourceAccess({ principalId }) {
-      const current = exchange.read(principalId);
-      return current !== null && artifactSha256(current) === digest;
+      const current = exchange.readForReview(principalId);
+      return current !== null && current.approvalRevision === approvalRevision &&
+        artifactSha256(current.card) === digest;
     },
     verifyDestination: ({ destination: d }) => d.platform === "tiptap" && d.account === reader &&
       d.target === owner && d.audience === "direct",
@@ -108,8 +111,22 @@ for (const change of ["text", "target"]) {
   await assert.rejects(review.confirm(edited, reader, click(review)), /Review changed/);
 }
 const pending = await start();
+const beforeRenewal = await start();
 exchange.withdraw(owner);
 await assert.rejects(pending.confirm(input, reader, click(pending)), /SOURCE_ACCESS_DENIED/);
 await assert.rejects(start(), /SOURCE_ACCESS_DENIED/);
 assert.throws(prepare, /No shared card/);
-console.log("PASS: two-sided selection, local review only, body and target binding, withdrawal. Sent: false.");
+// Same recipient and content, but a different authorization. Neither the
+// outstanding review nor the previous brief may be silently reactivated.
+optIn(owner, ["title"]);
+optIn(reader, ["displayName"]);
+await assert.rejects(beforeRenewal.confirm(input, reader, click(beforeRenewal)), /SOURCE_ACCESS_DENIED/);
+await assert.rejects(start(), /SOURCE_ACCESS_DENIED/);
+const fresh = prepare();
+assert.equal(fresh.input.brief.artifact.summary, input.brief.artifact.summary);
+const renewed = await fresh.start();
+assert.notEqual(renewed.preview.revision, session.preview.revision);
+const reviewed = await renewed.confirm(fresh.input, reader, click(renewed));
+assert.equal(reviewed.status, "reviewed_locally");
+assert.equal(reviewed.sent, false);
+console.log("PASS: two-sided selection, exact local review, withdrawal, identical reapproval. Sent: false.");
